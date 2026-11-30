@@ -12,7 +12,6 @@ import cookieParser from "cookie-parser";
 import { multerUpload } from "./App/config/multer.config.js";
 
 const app: Application = express();
-const port = 3000;
 
 //parsers
 app.use(cors());
