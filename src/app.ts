@@ -16,22 +16,11 @@ app.use(cors());
 app.use(express.json());
 app.use(cookieParser());
 
-const connect = async () => {
-  try {
-    await prisma.$connect();
-    console.log("Database is connected");
-  } catch (e) {
-    console.log("Database connecting Fail");
-  }
-};
-
-connect();
-
 // product route
 app.use("/api/v1", router);
 // app.use("/api/v1/products", productRoutes);
 
-app.get("/", (req, res) => {
+app.get("/api/v1/health", (req, res) => {
   sendRes({
     res,
     success: true,

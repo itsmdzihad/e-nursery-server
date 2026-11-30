@@ -4,9 +4,10 @@
   "main": "index.js",
   "type": "module",
   "scripts": {
-    "build": "npx tsc --w",
+    "build": "tsc",
     "start": "node dist/server.js",
-    "dev": "nodemon dist/server.js"
+    "build:dev": "npx tsc --w",
+    "start:dev": "nodemon dist/server.js"
   },
   "repository": {
     "type": "git",

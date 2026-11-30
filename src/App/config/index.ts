@@ -2,8 +2,8 @@ import dotEnv from "dotenv";
 
 dotEnv.config();
 
-const PORT = process.env.PORT;
-const DB_URL = process.env.DB_URL_DEV as string;
+const port = process.env.PORT;
+const DB_URL = process.env.DATABASE_URL as string;
 const nodeEnv = process.env.NODE_ENV as string;
 const secret = process.env.SECRET as string;
 const bcryptSaltRounds = process.env.BCRYPT_SALT_ROUNDS;
@@ -22,7 +22,7 @@ const passwordVerificationTokenSecret =
   process.env.PASSWORD_VERIFICATION_TOKEN_SECRET;
 
 export default {
-  PORT,
+  port,
   DB_URL,
   nodeEnv,
   bcryptSaltRounds,
