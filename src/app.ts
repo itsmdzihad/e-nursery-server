@@ -1,3 +1,6 @@
+/// <reference path="./type/express.d.ts" />
+/// <reference path="./type/sslcommerz-lts.d.ts" />
+
 import express, { Application, ErrorRequestHandler } from "express";
 import sendRes from "./App/utils/sendRes.js";
 import cors from "cors";
