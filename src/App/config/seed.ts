@@ -14,6 +14,8 @@ const seedAdmin = async () => {
 
   if (existingUser) {
     console.log("Demo admin already exists. Skipping seed.");
+    console.log(`Email: ${email}`);
+    console.log(`Password: admin@123`);
     return;
   }
   const passwordHash = await bcrypt.hash(
