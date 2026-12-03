@@ -14,7 +14,12 @@ import { multerUpload } from "./App/config/multer.config.js";
 const app: Application = express();
 
 //parsers
-app.use(cors());
+app.use(
+  cors({
+    origin: ["http://localhost:5000", "https://e-nursery-server.vercel.app"],
+    credentials: true,
+  }),
+);
 app.use(express.json());
 app.use(cookieParser());
 
