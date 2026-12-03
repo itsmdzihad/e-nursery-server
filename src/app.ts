@@ -16,7 +16,7 @@ const app: Application = express();
 //parsers
 app.use(
   cors({
-    origin: ["http://localhost:5000", "https://e-nursery-server.vercel.app"],
+    origin: ["http://localhost:5000", "https://e-nursery-client.vercel.app"],
     credentials: true,
   }),
 );
