@@ -1,6 +1,7 @@
 import { Decimal } from "@prisma/client/runtime/client";
 import { prisma } from "../../config/db.config.js";
 import AppError from "../../errors/AppError.js";
+import { emailService } from "../email/email.service.js";
 import {
   OrderStatus,
   PaymentMethod,
@@ -125,6 +126,42 @@ const createOrder = async (
 
     return order;
   });
+
+  if (result.paymentMethod === PaymentMethod.COD) {
+    const customer = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { name: true, email: true },
+    });
+
+    if (customer?.email) {
+      await emailService.sendOrderConfirmationEmail({
+        email: customer.email,
+        name: customer.name || result.fullName,
+        orderId: result.id,
+        subtotal: Number(result.subtotal) || 0,
+        deliveryFee: Number(result.deliveryFee) || 0,
+        total: Number(result.total) || 0,
+        paymentMethod: result.paymentMethod,
+        paymentStatus: result.paymentStatus,
+        shippingAddress: {
+          fullName: result.fullName,
+          phone: result.phone,
+          addressLine: result.addressLine,
+          area: result.area,
+          upazila: result.upazila,
+          district: result.district,
+          division: result.division,
+        },
+        items: result.items.map((item) => ({
+          productName: item.productName,
+          sizeName: item.sizeName,
+          price: Number(item.price) || 0,
+          quantity: item.quantity,
+          subtotal: Number(item.subtotal) || 0,
+        })),
+      });
+    }
+  }
 
   return result;
 };
@@ -332,6 +369,21 @@ const updateOrderStatus = async (orderId: string, status: OrderStatus) => {
     },
   });
 
+  const customer = await prisma.user.findUnique({
+    where: { id: result.userId },
+    select: { name: true, email: true },
+  });
+
+  if (customer?.email) {
+    await emailService.sendOrderStatusEmail({
+      email: customer.email,
+      name: customer.name || result.fullName,
+      orderId: result.id,
+      status: result.status,
+      total: Number(result.total) || 0,
+    });
+  }
+
   return result;
 };
 const cancelOrder = async (
@@ -396,6 +448,22 @@ const cancelOrder = async (
 
     return cancelledOrder;
   });
+
+  const customer = await prisma.user.findUnique({
+    where: { id: result.userId },
+    select: { name: true, email: true },
+  });
+
+  if (customer?.email) {
+    await emailService.sendOrderStatusEmail({
+      email: customer.email,
+      name: customer.name || result.fullName,
+      orderId: result.id,
+      status: OrderStatus.CANCELLED,
+      total: Number(result.total) || 0,
+      cancelReason: result.cancelReason,
+    });
+  }
 
   return result;
 };
@@ -462,6 +530,27 @@ const updatePaymentStatus = async (
       items: true,
     },
   });
+
+  if (paymentStatus === PaymentStatus.PAID) {
+    const customer = await prisma.user.findUnique({
+      where: { id: result.userId },
+      select: { name: true, email: true },
+    });
+
+    if (customer?.email) {
+      await emailService.sendPaymentConfirmationEmail({
+        email: customer.email,
+        name: customer.name || result.fullName,
+        orderId: result.id,
+        paymentId: result.id,
+        amount: Number(result.total) || 0,
+        currency: "BDT",
+        method: result.paymentMethod,
+        status: PaymentStatus.PAID,
+        paidAt: new Date(),
+      });
+    }
+  }
 
   return result;
 };

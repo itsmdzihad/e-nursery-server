@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title><%= isPaid ? 'Order & Payment Confirmed' : 'Order Confirmed' %> - e-nursery</title>
+</head>
+<body style="margin: 0; padding: 0; background-color: #f4f7f5; font-family: Arial, Helvetica, sans-serif;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #f4f7f5; padding: 30px 15px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width: 600px; background-color: #ffffff; border-radius: 12px; overflow: hidden;">
+          <tr>
+            <td align="center" style="padding: 30px 20px; background-color: #2e7d32;">
+              <h1 style="margin: 0; color: #ffffff; font-size: 28px; font-weight: bold;">🌱 e-nursery</h1>
+              <p style="margin: 8px 0 0; color: #e8f5e9; font-size: 14px;">Grow Your Green World</p>
+            </td>
+          </tr>
+
+          <tr>
+            <td style="padding: 35px 30px;">
+              <h2 style="margin: 0 0 12px; color: #1f2937; font-size: 22px;">
+                <%= isPaid ? 'Order & Payment Confirmed, ' + name + '! ✅' : 'Order Confirmed, ' + name + '! 📦' %>
+              </h2>
+              <p style="margin: 0 0 20px; color: #4b5563; font-size: 15px; line-height: 1.6;">
+                <% if (isPaid) { %>
+                  Your payment has been verified and your <strong>e-nursery</strong> order is confirmed. Here is your full order &amp; payment receipt.
+                <% } else { %>
+                  Thank you for ordering from <strong>e-nursery</strong>. Your Cash on Delivery order is confirmed and queued for preparation.
+                <% } %>
+              </p>
+
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin: 0 0 24px; background-color: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 10px;">
+                <tr>
+                  <td style="padding: 16px 20px; font-size: 14px; color: #1f2937; line-height: 1.75;">
+                    <div><strong>Order ID:</strong> <%= orderId %></div>
+                    <% if (paymentId) { %>
+                      <div><strong>Payment ID:</strong> <%= paymentId %></div>
+                    <% } %>
+                    <div>
+                      <strong>Payment:</strong>
+                      <%= paymentMethod %><%= gateway ? ' (' + gateway + ')' : '' %> —
+                      <span style="color: #15803d; font-weight: bold;"><%= paymentStatus %></span>
+                    </div>
+                    <% if (transactionId) { %>
+                      <div><strong>Transaction ID:</strong> <%= transactionId %></div>
+                    <% } %>
+                    <% if (paidAtText) { %>
+                      <div><strong>Paid At:</strong> <%= paidAtText %></div>
+                    <% } %>
+                    <div><strong>Total <%= isPaid ? 'Paid' : 'Payable' %>:</strong> ৳<%= total.toLocaleString() %></div>
+                  </td>
+                </tr>
+              </table>
+
+              <h3 style="margin: 0 0 10px; color: #166534; font-size: 15px;">Ordered Items</h3>
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border-collapse: collapse; margin-bottom: 22px;">
+                <thead>
+                  <tr style="background-color: #f9fafb; border-bottom: 1px solid #e5e7eb; text-align: left; font-size: 12px; color: #6b7280;">
+                    <th style="padding: 10px 8px;">Item</th>
+                    <th style="padding: 10px 8px;">Size</th>
+                    <th style="padding: 10px 8px; text-align: center;">Qty</th>
+                    <th style="padding: 10px 8px; text-align: right;">Subtotal</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <% items.forEach((item) => { %>
+                    <tr style="border-bottom: 1px solid #f3f4f6; font-size: 14px; color: #374151;">
+                      <td style="padding: 10px 8px;"><%= item.productName %></td>
+                      <td style="padding: 10px 8px;"><%= item.sizeName %></td>
+                      <td style="padding: 10px 8px; text-align: center;"><%= item.quantity %></td>
+                      <td style="padding: 10px 8px; text-align: right; font-weight: bold;">৳<%= item.subtotal.toLocaleString() %></td>
+                    </tr>
+                  <% }) %>
+                </tbody>
+              </table>
+
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-bottom: 22px; font-size: 14px; color: #4b5563;">
+                <tr>
+                  <td style="padding: 4px 0;">Subtotal</td>
+                  <td style="padding: 4px 0; text-align: right;">৳<%= subtotal.toLocaleString() %></td>
+                </tr>
+                <tr>
+                  <td style="padding: 4px 0;">Delivery Fee</td>
+                  <td style="padding: 4px 0; text-align: right;">৳<%= deliveryFee.toLocaleString() %></td>
+                </tr>
+                <tr>
+                  <td style="padding: 8px 0 0; font-size: 16px; font-weight: bold; color: #166534;">Total</td>
+                  <td style="padding: 8px 0 0; font-size: 16px; font-weight: bold; color: #166534; text-align: right;">৳<%= total.toLocaleString() %></td>
+                </tr>
+              </table>
+
+              <div style="background-color: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 14px 16px; font-size: 13px; color: #4b5563; line-height: 1.6;">
+                <strong style="color: #1f2937;">Shipping To:</strong><br />
+                <%= shippingAddress.fullName %> (<%= shippingAddress.phone %>)<br />
+                <%= shippingAddress.addressLine %><%= shippingAddress.area ? ', ' + shippingAddress.area : '' %><%= shippingAddress.upazila ? ', ' + shippingAddress.upazila : '' %>, <%= shippingAddress.district %>, <%= shippingAddress.division %>
+              </div>
+
+              <div style="text-align: center; margin-top: 26px;">
+                <a href="<%= ordersUrl %>" style="display: inline-block; padding: 12px 26px; background-color: #2e7d32; color: #ffffff; text-decoration: none; font-weight: bold; border-radius: 8px; font-size: 14px;">
+                  View My Orders
+                </a>
+              </div>
+            </td>
+          </tr>
+
+          <tr>
+            <td align="center" style="padding: 25px 20px; background-color: #f9fafb; border-top: 1px solid #e5e7eb;">
+              <p style="margin: 0; color: #9ca3af; font-size: 12px;">© <%= new Date().getFullYear() %> e-nursery. All rights reserved.</p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

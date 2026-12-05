@@ -9,6 +9,7 @@ import {
   PaymentStatus,
 } from "../../../generated/prisma/enums.js";
 import { Prisma } from "../../../generated/prisma/client.js";
+import { emailService } from "../email/email.service.js";
 
 const setting = {
   store_id: config.store_id,
@@ -324,7 +325,17 @@ const ipnPayment = async (payload: any) => {
     include: {
       payment: {
         include: {
-          order: true,
+          order: {
+            include: {
+              items: true,
+            },
+          },
+          user: {
+            select: {
+              name: true,
+              email: true,
+            },
+          },
         },
       },
     },
@@ -358,6 +369,7 @@ const ipnPayment = async (payload: any) => {
   }
 
   if (status !== "VALID") {
+    const wasAlreadyFailed = payment.status === PaymentStatus.FAILED;
     const result = await prisma.$transaction([
       prisma.paymentAttempt.update({
         where: {
@@ -391,6 +403,20 @@ const ipnPayment = async (payload: any) => {
         },
       }),
     ]);
+
+    if (!wasAlreadyFailed && payment.user?.email) {
+      await emailService.sendPaymentConfirmationEmail({
+        email: payment.user.email,
+        name: payment.user.name || payment.order.fullName,
+        orderId: payment.orderId,
+        paymentId: payment.id,
+        amount: Number(payment.amount) || 0,
+        currency: payment.currency,
+        method: payment.method,
+        status: PaymentStatus.FAILED,
+        gateway: "SSLCOMMERZ",
+      });
+    }
 
     return {
       success: true,
@@ -520,6 +546,39 @@ const ipnPayment = async (payload: any) => {
       },
     }),
   ]);
+
+  if (payment.user?.email) {
+    await emailService.sendOrderConfirmationEmail({
+      email: payment.user.email,
+      name: payment.user.name || payment.order.fullName,
+      orderId: payment.orderId,
+      subtotal: Number(payment.order.subtotal) || 0,
+      deliveryFee: Number(payment.order.deliveryFee) || 0,
+      total: Number(payment.order.total) || Number(payment.amount) || 0,
+      paymentMethod: payment.method,
+      paymentStatus: PaymentStatus.PAID,
+      paymentId: payment.id,
+      transactionId: validationResponse.bank_tran_id,
+      gateway: "SSLCOMMERZ",
+      paidAt: result[1].paidAt ?? new Date(),
+      shippingAddress: {
+        fullName: payment.order.fullName,
+        phone: payment.order.phone,
+        addressLine: payment.order.addressLine,
+        area: payment.order.area,
+        upazila: payment.order.upazila,
+        district: payment.order.district,
+        division: payment.order.division,
+      },
+      items: payment.order.items.map((item) => ({
+        productName: item.productName,
+        sizeName: item.sizeName,
+        price: Number(item.price) || 0,
+        quantity: item.quantity,
+        subtotal: Number(item.subtotal) || 0,
+      })),
+    });
+  }
 
   return {
     success: true,
@@ -921,7 +980,17 @@ const updateAttemptOutcome = async (
       gatewayTransactionId: tranId,
     },
     include: {
-      payment: true,
+      payment: {
+        include: {
+          order: true,
+          user: {
+            select: {
+              name: true,
+              email: true,
+            },
+          },
+        },
+      },
     },
   });
 
@@ -932,6 +1001,10 @@ const updateAttemptOutcome = async (
       orderId: "",
     };
   }
+
+  const shouldNotify =
+    attempt.payment.status !== PaymentStatus.PAID &&
+    attempt.payment.status !== outcomeStatus;
 
   if (attempt.payment.status !== PaymentStatus.PAID) {
     const now = new Date();
@@ -962,6 +1035,20 @@ const updateAttemptOutcome = async (
         },
       }),
     ]);
+
+    if (shouldNotify && attempt.payment.user?.email) {
+      await emailService.sendPaymentConfirmationEmail({
+        email: attempt.payment.user.email,
+        name: attempt.payment.user.name || attempt.payment.order.fullName,
+        orderId: attempt.payment.orderId,
+        paymentId: attempt.payment.id,
+        amount: Number(attempt.payment.amount) || 0,
+        currency: attempt.payment.currency,
+        method: attempt.payment.method,
+        status: outcomeStatus,
+        gateway: "SSLCOMMERZ",
+      });
+    }
   }
 
   return {

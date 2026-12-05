@@ -120,7 +120,7 @@ const otpVerification = async (
 
   if (purpose === OtpPurpose.SIGN_UP) {
     // Update user verification status
-    await prisma.user.update({
+    const verifiedUser = await prisma.user.update({
       where: {
         email,
       },
@@ -136,6 +136,11 @@ const otpVerification = async (
         isVerified: true,
         createdAt: true,
       },
+    });
+
+    await emailService.sendWelcomeEmail({
+      email: verifiedUser.email,
+      name: verifiedUser.name || "Plant Lover",
     });
   } else if (purpose === OtpPurpose.RESET_PASSWORD) {
     result = await prisma.user.findFirst({
@@ -197,11 +202,13 @@ const sendResetPasswordOtp = async (email: string) => {
     },
   });
 
-  const sendEmail = await emailService.sendVerificationOtpEmail(
-    user?.email as string,
-    user?.name as string,
-    "RESET_PASSWORD",
-    "otp.email",
+  if (!user) {
+    throw new AppError(404, "User not found");
+  }
+
+  await emailService.sendChangePassOtpEmail(
+    user.email,
+    user.name || "User",
   );
 };
 
@@ -216,6 +223,7 @@ const resetPassword = async (
     },
     select: {
       id: true,
+      name: true,
       password: true,
       email: true,
     },
@@ -242,6 +250,12 @@ const resetPassword = async (
     },
   });
 
+  await emailService.sendPasswordChangedEmail({
+    email: user.email,
+    name: user.name || "User",
+    mode: "RESET",
+  });
+
   return null;
 };
 
@@ -252,9 +266,13 @@ const sendForgotPasswordOtp = async (email: string) => {
     },
   });
 
-  const sendEmail = await emailService.sendVerificationOtpEmail(
-    user?.email as string,
-    user?.name as string,
+  if (!user) {
+    throw new AppError(404, "User not found");
+  }
+
+  await emailService.sendVerificationOtpEmail(
+    user.email,
+    user.name || "User",
     "FORGOT_PASSWORD",
     "otp.email",
   );
@@ -305,6 +323,12 @@ const forgetPassword = async (
     data: {
       password: hashedPassword,
     },
+  });
+
+  await emailService.sendPasswordChangedEmail({
+    email: user.email,
+    name: user.name || "User",
+    mode: "FORGOT",
   });
 
   return null;

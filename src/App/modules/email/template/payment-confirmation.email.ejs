@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title><%= paymentMeta.title %> - e-nursery</title>
+</head>
+<body style="margin: 0; padding: 0; background-color: #f4f7f5; font-family: Arial, Helvetica, sans-serif;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #f4f7f5; padding: 30px 15px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width: 600px; background-color: #ffffff; border-radius: 12px; overflow: hidden;">
+          <tr>
+            <td align="center" style="padding: 30px 20px; background-color: #2e7d32;">
+              <h1 style="margin: 0; color: #ffffff; font-size: 28px; font-weight: bold;">🌱 e-nursery</h1>
+              <p style="margin: 8px 0 0; color: #e8f5e9; font-size: 14px;">Grow Your Green World</p>
+            </td>
+          </tr>
+
+          <tr>
+            <td style="padding: 38px 30px;">
+              <h2 style="margin: 0 0 12px; color: #1f2937; font-size: 22px;"><%= paymentMeta.title %></h2>
+              <p style="margin: 0 0 20px; color: #4b5563; font-size: 15px; line-height: 1.6;">
+                Hello <%= name %>, <%= paymentMeta.message %>
+              </p>
+
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin: 20px 0; background-color: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 10px;">
+                <tr>
+                  <td style="padding: 18px 22px; font-size: 14px; color: #1f2937; line-height: 1.75;">
+                    <div><strong>Order ID:</strong> <%= orderId %></div>
+                    <div><strong>Payment ID:</strong> <%= paymentId %></div>
+                    <div><strong>Amount:</strong> <%= currency %> <%= amount.toLocaleString() %></div>
+                    <div><strong>Method:</strong> <%= method %><%= gateway ? ' (' + gateway + ')' : '' %></div>
+                    <div><strong>Status:</strong> <span style="color: #15803d; font-weight: bold;"><%= status %></span></div>
+                    <% if (transactionId) { %>
+                      <div><strong>Transaction ID:</strong> <%= transactionId %></div>
+                    <% } %>
+                    <% if (paidAtText) { %>
+                      <div><strong>Paid At:</strong> <%= paidAtText %></div>
+                    <% } %>
+                  </td>
+                </tr>
+              </table>
+
+              <div style="text-align: center; margin-top: 26px;">
+                <a href="<%= paymentsUrl %>" style="display: inline-block; padding: 12px 26px; background-color: #2e7d32; color: #ffffff; text-decoration: none; font-weight: bold; border-radius: 8px; font-size: 14px;">
+                  View Payment History
+                </a>
+              </div>
+            </td>
+          </tr>
+
+          <tr>
+            <td align="center" style="padding: 25px 20px; background-color: #f9fafb; border-top: 1px solid #e5e7eb;">
+              <p style="margin: 0; color: #9ca3af; font-size: 12px;">© <%= new Date().getFullYear() %> e-nursery. All rights reserved.</p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
