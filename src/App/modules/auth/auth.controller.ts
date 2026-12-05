@@ -8,6 +8,17 @@ import AppError from "../../errors/AppError.js";
 import { JwtPayload } from "jsonwebtoken";
 import { OtpPurpose } from "../../../generated/prisma/enums.js";
 
+const isCrossSiteProduction =
+  process.env.NODE_ENV === "production" || Boolean(process.env.VERCEL);
+
+const getAuthCookieOptions = (maxAge?: number) => ({
+  httpOnly: true,
+  secure: isCrossSiteProduction,
+  sameSite: (isCrossSiteProduction ? "none" : "lax") as "none" | "lax",
+  path: "/",
+  ...(maxAge !== undefined ? { maxAge } : {}),
+});
+
 const userRegistration = catchAsync(
   async (req: Request, res: Response, next: NextFunction) => {
     const result = await authService.registerUser(req.body);
@@ -37,19 +48,21 @@ const userLogin = catchAsync(
       "1d",
     );
 
-    res.cookie("accessToken", token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      maxAge: 24 * 60 * 60 * 1000, // 1 day
-    });
+    res.cookie(
+      "accessToken",
+      token,
+      getAuthCookieOptions(24 * 60 * 60 * 1000),
+    );
 
     sendRes({
       res,
       success: true,
       statusCode: 200,
       message: "user login successfully",
-      data: result,
+      data: {
+        ...result,
+        accessToken: token,
+      },
     });
   },
 );
@@ -62,12 +75,14 @@ const otpVerification = catchAsync(
       req.body.purpose,
     );
 
+    let verificationToken: string | undefined;
+
     if (
       result &&
       (req.body.purpose === OtpPurpose.RESET_PASSWORD ||
         req.body.purpose === OtpPurpose.FORGOT_PASSWORD)
     ) {
-      const token = tokenHelper.createAccessToken(
+      verificationToken = tokenHelper.createAccessToken(
         {
           id: result.id,
           email: result.email,
@@ -78,12 +93,11 @@ const otpVerification = catchAsync(
         "10m",
       );
 
-      res.cookie("verificationToken", token, {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "strict",
-        maxAge: 10 * 60 * 1000,
-      });
+      res.cookie(
+        "verificationToken",
+        verificationToken,
+        getAuthCookieOptions(10 * 60 * 1000),
+      );
     }
 
     sendRes({
@@ -91,7 +105,7 @@ const otpVerification = catchAsync(
       success: true,
       statusCode: 200,
       message: "OTP verified successfully",
-      data: {},
+      data: verificationToken ? { verificationToken } : {},
     });
   },
 );
@@ -146,7 +160,7 @@ const resetPassword = catchAsync(
       req.body.newPassword,
     );
 
-    res.clearCookie("verificationToken");
+    res.clearCookie("verificationToken", getAuthCookieOptions());
 
     sendRes({
       res,
@@ -188,6 +202,8 @@ const forgetPassword = catchAsync(
       req.body.confirmPassword,
       req.passwordVerification.id,
     );
+
+    res.clearCookie("verificationToken", getAuthCookieOptions());
 
     sendRes({
       res,

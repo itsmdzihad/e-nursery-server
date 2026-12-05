@@ -5,10 +5,20 @@ import config from "../config/index.js";
 import AppError from "../errors/AppError.js";
 import { Role } from "../../type/index.js";
 
+const extractBearerToken = (authorization?: string): string | undefined => {
+  if (!authorization || !authorization.startsWith("Bearer ")) {
+    return undefined;
+  }
+  const token = authorization.slice(7).trim();
+  return token || undefined;
+};
+
 const auth = (...roles: Role[]) => {
   return async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const token = req.cookies.accessToken;
+      const token =
+        req.cookies?.accessToken ||
+        extractBearerToken(req.headers.authorization);
 
       if (!token) {
         throw new AppError(401, "You are now allows!", {

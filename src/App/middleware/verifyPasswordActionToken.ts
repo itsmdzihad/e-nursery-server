@@ -5,13 +5,26 @@ import config from "../config/index.js";
 import jwt from "jsonwebtoken";
 import { OtpPurpose } from "../../generated/prisma/enums.js";
 
+const extractHeaderToken = (req: Request): string | undefined => {
+  const customHeader = req.headers["x-verification-token"];
+  if (typeof customHeader === "string" && customHeader.trim()) {
+    return customHeader.trim();
+  }
+  const authorization = req.headers.authorization;
+  if (authorization && authorization.startsWith("Bearer ")) {
+    const token = authorization.slice(7).trim();
+    if (token) return token;
+  }
+  return undefined;
+};
+
 const verifyPasswordActionToken = (
   req: Request,
   res: Response,
   next: NextFunction,
 ) => {
   try {
-    const token = req.cookies.verificationToken;
+    const token = req.cookies?.verificationToken || extractHeaderToken(req);
 
     if (!token) {
       throw new AppError(

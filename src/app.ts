@@ -12,11 +12,16 @@ import cookieParser from "cookie-parser";
 import { multerUpload } from "./App/config/multer.config.js";
 
 const app: Application = express();
+app.set("trust proxy", 1);
 
 //parsers
 app.use(
   cors({
-    origin: ["http://localhost:5000", "https://e-nursery-client.vercel.app"],
+    origin: [
+      "http://localhost:5173",
+      "https://e-nursery-client.vercel.app",
+      /^https:\/\/e-nursery-client.*\.vercel\.app$/,
+    ],
     credentials: true,
   }),
 );
