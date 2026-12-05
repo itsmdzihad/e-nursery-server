@@ -48,8 +48,64 @@ const createCategory = async (payload: {
   });
 };
 
-const getAllCategories = async () => {
+const getAllCategories = async (query?: {
+  page?: string;
+  limit?: string;
+  search?: string;
+  scope?: string;
+}) => {
+  const search = query?.search?.trim();
+  const scope = query?.scope?.trim();
+
+  const where = {
+    ...(scope === "root" ? { parentId: null } : {}),
+    ...(scope === "sub" ? { parentId: { not: null } } : {}),
+    ...(search
+      ? {
+          OR: [
+            { name: { contains: search, mode: "insensitive" as const } },
+            { slug: { contains: search, mode: "insensitive" as const } },
+          ],
+        }
+      : {}),
+  };
+
+  if (query?.page || query?.limit) {
+    const page = Math.max(Number(query.page) || 1, 1);
+    const limit = Math.min(Math.max(Number(query.limit) || 10, 1), 100);
+    const skip = (page - 1) * limit;
+
+    const [categories, total] = await prisma.$transaction([
+      prisma.category.findMany({
+        where,
+        skip,
+        take: limit,
+        include: {
+          parent: {
+            select: { id: true, name: true, slug: true },
+          },
+          children: {
+            select: { id: true, name: true, slug: true },
+          },
+        },
+        orderBy: { createdAt: "desc" },
+      }),
+      prisma.category.count({ where }),
+    ]);
+
+    return {
+      meta: {
+        page,
+        limit,
+        total,
+        totalPage: Math.ceil(total / limit),
+      },
+      data: categories,
+    };
+  }
+
   const categories = await prisma.category.findMany({
+    where,
     include: {
       parent: {
         select: {

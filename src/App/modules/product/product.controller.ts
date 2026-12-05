@@ -19,7 +19,12 @@ const createProduct = catchAsync(
 
 const getAllProduct = catchAsync(
   async (req: Request, res: Response, next: NextFunction) => {
-    const result = await productService.getAllProduct();
+    const result = await productService.getAllProduct({
+      page: req.query.page as string | undefined,
+      limit: req.query.limit as string | undefined,
+      search: req.query.search as string | undefined,
+      categoryId: req.query.categoryId as string | undefined,
+    });
     sendRes({
       res,
       success: true,

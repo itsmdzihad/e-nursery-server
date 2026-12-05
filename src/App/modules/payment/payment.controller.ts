@@ -284,7 +284,11 @@ const getUserPayments = catchAsync(
   async (req: Request, res: Response, next: NextFunction) => {
     const userId = (req.user?.id || req.params.userId) as string;
 
-    const result = await paymentService.getUserPayments(userId);
+    const result = await paymentService.getUserPayments(userId, {
+      page: req.query.page as string | undefined,
+      limit: req.query.limit as string | undefined,
+      status: req.query.status as string | undefined,
+    });
 
     sendRes({
       res,

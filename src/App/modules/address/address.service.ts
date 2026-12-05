@@ -70,11 +70,40 @@ const getAllAddresses = async () => {
 
   return addresses;
 };
-const getMyAddresses = async (userId: string) => {
+const getMyAddresses = async (
+  userId: string,
+  query?: { page?: string; limit?: string },
+) => {
+  const where = { userId };
+
+  if (query?.page || query?.limit) {
+    const page = Math.max(Number(query.page) || 1, 1);
+    const limit = Math.min(Math.max(Number(query.limit) || 10, 1), 100);
+    const skip = (page - 1) * limit;
+
+    const [addresses, total] = await prisma.$transaction([
+      prisma.address.findMany({
+        where,
+        skip,
+        take: limit,
+        orderBy: [{ isDefault: "desc" }, { createdAt: "desc" }],
+      }),
+      prisma.address.count({ where }),
+    ]);
+
+    return {
+      meta: {
+        page,
+        limit,
+        total,
+        totalPage: Math.ceil(total / limit),
+      },
+      data: addresses,
+    };
+  }
+
   const addresses = await prisma.address.findMany({
-    where: {
-      userId,
-    },
+    where,
     orderBy: [
       {
         isDefault: "desc",

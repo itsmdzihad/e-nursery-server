@@ -35,7 +35,10 @@ const getAllAddresses = catchAsync(
 
 const getMyAddresses = catchAsync(
   async (req: Request, res: Response, next: NextFunction) => {
-    const result = await addressService.getMyAddresses(req?.user?.id);
+    const result = await addressService.getMyAddresses(req?.user?.id, {
+      page: req.query.page as string | undefined,
+      limit: req.query.limit as string | undefined,
+    });
 
     sendRes({
       res,

@@ -18,7 +18,12 @@ const createCategory = catchAsync(
 );
 const getAllCategories = catchAsync(
   async (req: Request, res: Response, next: NextFunction) => {
-    const result = await categoryService.getAllCategories();
+    const result = await categoryService.getAllCategories({
+      page: req.query.page as string | undefined,
+      limit: req.query.limit as string | undefined,
+      search: req.query.search as string | undefined,
+      scope: req.query.scope as string | undefined,
+    });
 
     sendRes({
       res,

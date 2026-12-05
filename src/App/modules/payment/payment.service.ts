@@ -619,7 +619,7 @@ const getPaymentById = async (paymentId: string) => {
 
       paymentAttempts: {
         orderBy: {
-          attemptedAt: "desc",
+          attemptedAt: "desc" as const,
         },
       },
 
@@ -668,7 +668,7 @@ const getPaymentByOrderId = async (orderId: string) => {
 
       paymentAttempts: {
         orderBy: {
-          attemptedAt: "desc",
+          attemptedAt: "desc" as const,
         },
       },
 
@@ -687,17 +687,22 @@ const getPaymentByOrderId = async (orderId: string) => {
   return payment;
 };
 
-const getUserPayments = async (userId: string) => {
+const getUserPayments = async (
+  userId: string,
+  query?: { page?: string; limit?: string; status?: string },
+) => {
   if (!userId) {
     throw new AppError(400, "User ID is required");
   }
 
-  const payments = await prisma.payment.findMany({
-    where: {
-      userId,
-    },
+  const where: Prisma.PaymentWhereInput = {
+    userId,
+    ...(query?.status && query.status !== "ALL"
+      ? { status: query.status as PaymentStatus }
+      : {}),
+  };
 
-    include: {
+  const includeConfig = {
       order: {
         select: {
           id: true,
@@ -729,7 +734,7 @@ const getUserPayments = async (userId: string) => {
 
       paymentAttempts: {
         orderBy: {
-          attemptedAt: "desc",
+          attemptedAt: "desc" as const,
         },
         select: {
           id: true,
@@ -744,7 +749,7 @@ const getUserPayments = async (userId: string) => {
 
       refunds: {
         orderBy: {
-          createdAt: "desc",
+          createdAt: "desc" as const,
         },
         select: {
           id: true,
@@ -756,8 +761,38 @@ const getUserPayments = async (userId: string) => {
           createdAt: true,
         },
       },
-    },
+  };
 
+  if (query?.page || query?.limit) {
+    const page = Math.max(Number(query.page) || 1, 1);
+    const limit = Math.min(Math.max(Number(query.limit) || 10, 1), 100);
+    const skip = (page - 1) * limit;
+
+    const [payments, total] = await prisma.$transaction([
+      prisma.payment.findMany({
+        where,
+        skip,
+        take: limit,
+        include: includeConfig,
+        orderBy: { createdAt: "desc" },
+      }),
+      prisma.payment.count({ where }),
+    ]);
+
+    return {
+      meta: {
+        page,
+        limit,
+        total,
+        totalPage: Math.ceil(total / limit),
+      },
+      data: payments,
+    };
+  }
+
+  const payments = await prisma.payment.findMany({
+    where,
+    include: includeConfig,
     orderBy: {
       createdAt: "desc",
     },

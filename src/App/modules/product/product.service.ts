@@ -46,8 +46,61 @@ const createProduct = async (payload: any) => {
   return data;
 };
 
-const getAllProduct = async () => {
+const getAllProduct = async (query?: {
+  page?: string;
+  limit?: string;
+  search?: string;
+  categoryId?: string;
+}) => {
+  const search = query?.search?.trim();
+  const categoryId = query?.categoryId?.trim();
+
+  const where: Prisma.ProductWhereInput = {
+    ...(categoryId && categoryId !== "all" ? { categoryId } : {}),
+    ...(search
+      ? {
+          OR: [
+            { name: { contains: search, mode: "insensitive" } },
+            { description: { contains: search, mode: "insensitive" } },
+            { category: { name: { contains: search, mode: "insensitive" } } },
+          ],
+        }
+      : {}),
+  };
+
+  if (query?.page || query?.limit) {
+    const page = Math.max(Number(query.page) || 1, 1);
+    const limit = Math.min(Math.max(Number(query.limit) || 10, 1), 100);
+    const skip = (page - 1) * limit;
+
+    const [products, total] = await prisma.$transaction([
+      prisma.product.findMany({
+        where,
+        skip,
+        take: limit,
+        orderBy: { createdAt: "desc" },
+        include: {
+          sizes: true,
+          category: true,
+        },
+      }),
+      prisma.product.count({ where }),
+    ]);
+
+    return {
+      meta: {
+        page,
+        limit,
+        total,
+        totalPage: Math.ceil(total / limit),
+      },
+      data: products,
+    };
+  }
+
   const data = await prisma.product.findMany({
+    where,
+    orderBy: { createdAt: "desc" },
     include: {
       sizes: true,
       category: true,
