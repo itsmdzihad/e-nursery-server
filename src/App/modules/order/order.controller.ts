@@ -41,7 +41,7 @@ const getMyOrders = catchAsync(
   async (req: Request, res: Response, next: NextFunction) => {
     const { page, limit, status } = req.query;
 
-    const result = await orderService.getMyOrders(req.user?.Id, {
+    const result = await orderService.getMyOrders(req.user?.id, {
       limit: limit as string,
       page: page as string,
       status: status as OrderStatus,

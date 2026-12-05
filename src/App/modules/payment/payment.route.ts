@@ -30,6 +30,11 @@ paymentRoute.get(
   paymentController.getUserPayments,
 );
 
+// Public Gateway Redirect Fallbacks (placed before /:paymentId)
+paymentRoute.get("/success", paymentController.handlePaymentSuccess);
+paymentRoute.get("/failure", paymentController.handlePaymentFailure);
+paymentRoute.get("/cancel", paymentController.handlePaymentCancel);
+
 paymentRoute.get(
   "/:paymentId",
   auth(Role.CUSTOMER, Role.ADMIN),
@@ -63,11 +68,11 @@ paymentRoute.post(
   paymentController.handlePaymentFailure,
 );
 
-// paymentRoute.post(
-//   "/cancel",
-//   urlencoded({ extended: true }),
-//   paymentController.cancelPayment,
-// );
+paymentRoute.post(
+  "/cancel",
+  urlencoded({ extended: true }),
+  paymentController.handlePaymentCancel,
+);
 
 paymentRoute.post(
   "/ipn",

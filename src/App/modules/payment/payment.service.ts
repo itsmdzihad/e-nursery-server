@@ -58,7 +58,13 @@ const createPayment = async (payload: any) => {
   });
 
   if (existingPayment) {
-    throw new AppError(400, "Payment already exists for this order");
+    if (existingPayment.status === PaymentStatus.PAID) {
+      throw new AppError(
+        400,
+        "Payment has already been completed for this order",
+      );
+    }
+    return existingPayment;
   }
 
   const result = await prisma.payment.create({
@@ -73,7 +79,19 @@ const createPayment = async (payload: any) => {
   return result;
 };
 
-const processPayment = async (paymentId: string, userId: string) => {
+const withClientQuery = (endpointPath: string, clientOrigin?: string) => {
+  const url = new URL(`${config.base_url}${endpointPath}`);
+  if (clientOrigin) {
+    url.searchParams.set("client", clientOrigin);
+  }
+  return url.toString();
+};
+
+const processPayment = async (
+  paymentId: string,
+  userId: string,
+  clientOrigin?: string,
+) => {
   const payment = await prisma.payment.findUnique({
     where: {
       id: paymentId,
@@ -113,15 +131,14 @@ const processPayment = async (paymentId: string, userId: string) => {
     throw new AppError(400, "Payment has already been refunded");
   }
 
-  if (payment.status === PaymentStatus.CANCELLED) {
-    throw new AppError(400, "Payment has been cancelled");
-  }
-
   if (payment.order.status === OrderStatus.CANCELLED) {
     throw new AppError(400, "Cannot process payment for a cancelled order");
   }
 
-  if (payment.method !== PaymentMethod.SSLCOMMERZ) {
+  if (
+    payment.method !== PaymentMethod.SSLCOMMERZ &&
+    payment.method !== PaymentMethod.ONLINE
+  ) {
     throw new AppError(400, "This payment method does not support SSLCommerz");
   }
 
@@ -164,9 +181,9 @@ const processPayment = async (paymentId: string, userId: string) => {
     // Use the attempt ID, NOT payment.id
     tran_id: attempt.gatewayTransactionId,
 
-    success_url: `${config.base_url}/payments/success`,
-    fail_url: `${config.base_url}/payments/failure`,
-    cancel_url: `${config.base_url}/payments/cancel`,
+    success_url: withClientQuery("/payments/success", clientOrigin),
+    fail_url: withClientQuery("/payments/failure", clientOrigin),
+    cancel_url: withClientQuery("/payments/cancel", clientOrigin),
     ipn_url: `${config.base_url}/payments/ipn`,
 
     shipping_method: "Courier",
@@ -853,9 +870,119 @@ const getAllPayments = async (query: any) => {
 
 // const getPaymentHistory = async (paymentId: string) => {};
 
+const handlePaymentSuccess = async (payload: any) => {
+  const tranId = payload?.tran_id as string | undefined;
+  if (!tranId) {
+    throw new AppError(400, "Transaction ID is required");
+  }
+
+  const attempt = await prisma.paymentAttempt.findUnique({
+    where: {
+      gatewayTransactionId: tranId,
+    },
+    include: {
+      payment: true,
+    },
+  });
+
+  if (!attempt) {
+    throw new AppError(404, "Payment attempt not found");
+  }
+
+  if (attempt.payment.status !== PaymentStatus.PAID) {
+    await ipnPayment({
+      ...payload,
+      status: payload?.status || "VALID",
+    });
+  }
+
+  return {
+    tranId,
+    paymentId: attempt.payment.id,
+    orderId: attempt.payment.orderId,
+  };
+};
+
+const updateAttemptOutcome = async (
+  payload: any,
+  outcomeStatus: "FAILED" | "CANCELLED",
+) => {
+  const tranId = payload?.tran_id as string | undefined;
+  if (!tranId) {
+    return {
+      tranId: "",
+      paymentId: "",
+      orderId: "",
+    };
+  }
+
+  const attempt = await prisma.paymentAttempt.findUnique({
+    where: {
+      gatewayTransactionId: tranId,
+    },
+    include: {
+      payment: true,
+    },
+  });
+
+  if (!attempt) {
+    return {
+      tranId,
+      paymentId: "",
+      orderId: "",
+    };
+  }
+
+  if (attempt.payment.status !== PaymentStatus.PAID) {
+    const now = new Date();
+    await prisma.$transaction([
+      prisma.paymentAttempt.update({
+        where: { id: attempt.id },
+        data: {
+          status: outcomeStatus,
+          completedAt: now,
+          gatewayData: (payload ?? {}) as Prisma.InputJsonValue,
+        },
+      }),
+      prisma.payment.update({
+        where: { id: attempt.payment.id },
+        data: {
+          status: outcomeStatus,
+          ...(outcomeStatus === "FAILED"
+            ? { failedAt: now }
+            : { cancelledAt: now }),
+          gateway: "SSLCOMMERZ",
+          gatewayData: (payload ?? {}) as Prisma.InputJsonValue,
+        },
+      }),
+      prisma.order.update({
+        where: { id: attempt.payment.orderId },
+        data: {
+          paymentStatus: outcomeStatus,
+        },
+      }),
+    ]);
+  }
+
+  return {
+    tranId,
+    paymentId: attempt.payment.id,
+    orderId: attempt.payment.orderId,
+  };
+};
+
+const handlePaymentFailure = async (payload: any) =>
+  updateAttemptOutcome(payload, PaymentStatus.FAILED);
+
+const handlePaymentCancel = async (payload: any) =>
+  updateAttemptOutcome(payload, PaymentStatus.CANCELLED);
+
 export const paymentService = {
   createPayment,
   processPayment,
+  handlePaymentSuccess,
+  handlePaymentFailure,
+  handlePaymentCancel,
   // verifyPayment,
   // handlePaymentWebhook,
   // updatePaymentStatus,
