@@ -4,15 +4,17 @@ const createProduct = z.object({
   name: z.string(),
   description: z.string(),
   images: z.array(z.string()),
-  price: z.number(),
   categoryId: z.string(),
-  sizes: z.array(
-    z.object({
-      name: z.string(),
-      images: z.array(z.string()),
-      quantity: z.number(),
-    }),
-  ),
+  sizes: z
+    .array(
+      z.object({
+        name: z.string(),
+        images: z.array(z.string()),
+        quantity: z.coerce.number().int().nonnegative(),
+        price: z.coerce.number().positive(),
+      }),
+    )
+    .min(1),
 });
 
 const updateProduct = z.object({

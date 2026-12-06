@@ -14,12 +14,16 @@ const createProduct = async (payload: any) => {
     throw new AppError(httpStatus.NOT_FOUND, "Category not found");
   }
 
+  const basePrice = Math.min(
+    ...payload.sizes.map((s: any) => Number(s.price)),
+  );
+
   const data = await prisma.product.create({
     data: {
       name: payload.name,
       description: payload.description,
       images: payload.images,
-      price: new Prisma.Decimal(payload.price),
+      price: new Prisma.Decimal(basePrice),
       quantity: payload.sizes.reduce(
         (total: number, size: any) => total + Number(size.quantity),
         0,
@@ -298,6 +302,32 @@ const updateProductById = async (id: string, payload: any) => {
       );
     }
 
+    // Recalculate lowest size base price and total quantity whenever sizes change
+    if (sizes?.length) {
+      const currentSizes = await tx.size.findMany({
+        where: { productId: id },
+        select: { price: true, quantity: true },
+      });
+
+      if (currentSizes.length > 0) {
+        const nextBasePrice = Math.min(
+          ...currentSizes.map((s) => Number(s.price)),
+        );
+        const nextQuantity = currentSizes.reduce(
+          (sum, s) => sum + s.quantity,
+          0,
+        );
+
+        await tx.product.update({
+          where: { id },
+          data: {
+            price: new Prisma.Decimal(nextBasePrice),
+            quantity: nextQuantity,
+          },
+        });
+      }
+    }
+
     // Return updated product
     return tx.product.findUnique({
       where: {
@@ -324,10 +354,37 @@ const deleteProductSizeById = async (id: string) => {
     throw new AppError(404, "size now Found");
   }
 
-  const data = await prisma.size.delete({
-    where: {
-      id,
-    },
+  const data = await prisma.$transaction(async (tx) => {
+    const deleted = await tx.size.delete({
+      where: {
+        id,
+      },
+    });
+
+    const remainingSizes = await tx.size.findMany({
+      where: { productId: deleted.productId },
+      select: { price: true, quantity: true },
+    });
+
+    if (remainingSizes.length > 0) {
+      const nextBasePrice = Math.min(
+        ...remainingSizes.map((s) => Number(s.price)),
+      );
+      const nextQuantity = remainingSizes.reduce(
+        (sum, s) => sum + s.quantity,
+        0,
+      );
+
+      await tx.product.update({
+        where: { id: deleted.productId },
+        data: {
+          price: new Prisma.Decimal(nextBasePrice),
+          quantity: nextQuantity,
+        },
+      });
+    }
+
+    return deleted;
   });
 
   return data;
