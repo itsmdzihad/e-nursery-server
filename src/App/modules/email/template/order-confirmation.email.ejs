@@ -34,19 +34,19 @@
                 <tr>
                   <td style="padding: 16px 20px; font-size: 14px; color: #1f2937; line-height: 1.75;">
                     <div><strong>Order ID:</strong> <%= orderId %></div>
-                    <% if (paymentId) { %>
-                      <div><strong>Payment ID:</strong> <%= paymentId %></div>
+                    <% if (locals.paymentId) { %>
+                      <div><strong>Payment ID:</strong> <%= locals.paymentId %></div>
                     <% } %>
                     <div>
                       <strong>Payment:</strong>
-                      <%= paymentMethod %><%= gateway ? ' (' + gateway + ')' : '' %> —
+                      <%= paymentMethod %><%= locals.gateway ? ' (' + locals.gateway + ')' : '' %> —
                       <span style="color: #15803d; font-weight: bold;"><%= paymentStatus %></span>
                     </div>
-                    <% if (transactionId) { %>
-                      <div><strong>Transaction ID:</strong> <%= transactionId %></div>
+                    <% if (locals.transactionId) { %>
+                      <div><strong>Transaction ID:</strong> <%= locals.transactionId %></div>
                     <% } %>
-                    <% if (paidAtText) { %>
-                      <div><strong>Paid At:</strong> <%= paidAtText %></div>
+                    <% if (locals.paidAtText) { %>
+                      <div><strong>Paid At:</strong> <%= locals.paidAtText %></div>
                     <% } %>
                     <div><strong>Total <%= isPaid ? 'Paid' : 'Payable' %>:</strong> ৳<%= total.toLocaleString() %></div>
                   </td>

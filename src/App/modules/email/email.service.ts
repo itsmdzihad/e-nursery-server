@@ -63,6 +63,37 @@ const sendMail = async (options: {
   }
 };
 
+const sendRenderedMail = async (options: {
+  template: string;
+  data: Record<string, unknown>;
+  to: string;
+  subject: string;
+  silent?: boolean;
+}) => {
+  if (!options.silent) {
+    const html = await renderTemplate(options.template, options.data);
+    return await sendMail({
+      to: options.to,
+      subject: options.subject,
+      html,
+      silent: false,
+    });
+  }
+
+  try {
+    const html = await renderTemplate(options.template, options.data);
+    return await sendMail({
+      to: options.to,
+      subject: options.subject,
+      html,
+      silent: true,
+    });
+  } catch (error) {
+    console.error(`Failed preparing "${options.subject}" email:`, error);
+    return null;
+  }
+};
+
 const sendVerificationOtpEmail = async (
   email: string,
   name: string,
@@ -113,15 +144,14 @@ const sendChangePassOtpEmail = async (email: string, name: string) => {
 
 const sendWelcomeEmail = async (payload: TWelcomeEmailPayload) => {
   const shopUrl = `${getClientBaseUrl()}/products`;
-  const html = await renderTemplate("welcome.email", {
-    name: payload.name || "Plant Lover",
-    shopUrl,
-  });
-
-  return await sendMail({
+  return await sendRenderedMail({
+    template: "welcome.email",
+    data: {
+      name: payload.name || "Plant Lover",
+      shopUrl,
+    },
     to: payload.email,
     subject: "Welcome to e-nursery! 🌱",
-    html,
     silent: true,
   });
 };
@@ -134,27 +164,25 @@ const sendOrderConfirmationEmail = async (
   const paidAtText = payload.paidAt
     ? new Date(payload.paidAt).toLocaleString()
     : null;
-
-  const html = await renderTemplate("order-confirmation.email", {
-    ...payload,
-    isPaid,
-    paidAtText,
-    paymentId: payload.paymentId ?? null,
-    transactionId: payload.transactionId ?? null,
-    gateway: payload.gateway ?? null,
-    name: payload.name || payload.shippingAddress.fullName || "Customer",
-    ordersUrl,
-  });
-
   const shortId = payload.orderId.slice(0, 8).toUpperCase();
   const subject = isPaid
     ? `Order & Payment Confirmed (#${shortId}) - e-nursery 🌱`
     : `Order Confirmed (#${shortId}) - e-nursery 🌱`;
 
-  return await sendMail({
+  return await sendRenderedMail({
+    template: "order-confirmation.email",
+    data: {
+      ...payload,
+      isPaid,
+      paidAtText,
+      paymentId: payload.paymentId ?? null,
+      transactionId: payload.transactionId ?? null,
+      gateway: payload.gateway ?? null,
+      name: payload.name || payload.shippingAddress.fullName || "Customer",
+      ordersUrl,
+    },
     to: payload.email,
     subject,
-    html,
     silent: true,
   });
 };
@@ -163,17 +191,17 @@ const sendOrderStatusEmail = async (payload: TOrderStatusEmailPayload) => {
   const statusMeta = getOrderStatusMeta(payload.status);
   const ordersUrl = `${getClientBaseUrl()}/dashboard/customer/orders`;
 
-  const html = await renderTemplate("order-status.email", {
-    ...payload,
-    name: payload.name || "Customer",
-    statusMeta,
-    ordersUrl,
-  });
-
-  return await sendMail({
+  return await sendRenderedMail({
+    template: "order-status.email",
+    data: {
+      ...payload,
+      name: payload.name || "Customer",
+      cancelReason: payload.cancelReason ?? null,
+      statusMeta,
+      ordersUrl,
+    },
     to: payload.email,
     subject: statusMeta.subject,
-    html,
     silent: true,
   });
 };
@@ -187,18 +215,19 @@ const sendPaymentConfirmationEmail = async (
     ? new Date(payload.paidAt).toLocaleString()
     : null;
 
-  const html = await renderTemplate("payment-confirmation.email", {
-    ...payload,
-    name: payload.name || "Customer",
-    paymentMeta,
-    paymentsUrl,
-    paidAtText,
-  });
-
-  return await sendMail({
+  return await sendRenderedMail({
+    template: "payment-confirmation.email",
+    data: {
+      ...payload,
+      name: payload.name || "Customer",
+      transactionId: payload.transactionId ?? null,
+      gateway: payload.gateway ?? null,
+      paymentMeta,
+      paymentsUrl,
+      paidAtText,
+    },
     to: payload.email,
     subject: paymentMeta.subject,
-    html,
     silent: true,
   });
 };
@@ -206,15 +235,14 @@ const sendPaymentConfirmationEmail = async (
 const sendPasswordChangedEmail = async (
   payload: TPasswordChangedEmailPayload,
 ) => {
-  const html = await renderTemplate("password-changed.email", {
-    name: payload.name || "User",
-    mode: payload.mode,
-  });
-
-  return await sendMail({
+  return await sendRenderedMail({
+    template: "password-changed.email",
+    data: {
+      name: payload.name || "User",
+      mode: payload.mode,
+    },
     to: payload.email,
     subject: "Password Updated - e-nursery 🔐",
-    html,
     silent: true,
   });
 };

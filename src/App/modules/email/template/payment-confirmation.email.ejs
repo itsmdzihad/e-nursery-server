@@ -30,13 +30,13 @@
                     <div><strong>Order ID:</strong> <%= orderId %></div>
                     <div><strong>Payment ID:</strong> <%= paymentId %></div>
                     <div><strong>Amount:</strong> <%= currency %> <%= amount.toLocaleString() %></div>
-                    <div><strong>Method:</strong> <%= method %><%= gateway ? ' (' + gateway + ')' : '' %></div>
+                    <div><strong>Method:</strong> <%= method %><%= locals.gateway ? ' (' + locals.gateway + ')' : '' %></div>
                     <div><strong>Status:</strong> <span style="color: #15803d; font-weight: bold;"><%= status %></span></div>
-                    <% if (transactionId) { %>
-                      <div><strong>Transaction ID:</strong> <%= transactionId %></div>
+                    <% if (locals.transactionId) { %>
+                      <div><strong>Transaction ID:</strong> <%= locals.transactionId %></div>
                     <% } %>
-                    <% if (paidAtText) { %>
-                      <div><strong>Paid At:</strong> <%= paidAtText %></div>
+                    <% if (locals.paidAtText) { %>
+                      <div><strong>Paid At:</strong> <%= locals.paidAtText %></div>
                     <% } %>
                   </td>
                 </tr>
